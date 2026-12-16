@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+<title>Zdrowy Wybór – gra o zdrowym stylu życia</title>
+<style>
+  :root {
+    --bg: #f7f9fc;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --text-secondary: #475569;
+    --primary: #0f766e;
+    --primary-hover: #0d5f59;
+    --accent: #14b8a6;
+    --border: #e2e8f0;
+    --shadow: 0 4px 24px rgba(0,0,0,.06);
+    --radius: 16px;
+    --correct: #16a34a;
+    --wrong: #dc2626;
+    --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  }
+  [data-theme="dark"] {
+    --bg: #0b1220;
+    --surface: #111827;
+    --text: #e5e7eb;
+    --text-secondary: #9ca3af;
+    --primary: #2dd4bf;
+    --primary-hover: #5eead4;
+    --accent: #14b8a6;
+    --border: #1f2937;
+    --shadow: 0 4px 32px rgba(0,0,0,.4);
+    --correct: #4ade80;
+    --wrong: #f87171;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    transition: background .3s, color .3s;
+    min-height: 100vh;
+    padding: 0 0 2rem;
+  }
+  .container { width: min(100% - 2rem, 960px); margin-inline: auto; }
+
+  /* === NAGŁÓWEK === */
+  header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: .75rem; padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 1.5rem;
+  }
+  .logo { display: flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.25rem; letter-spacing: -.02em; }
+  .logo span { color: var(--primary); }
+  .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+  .icon-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center;
+    cursor: pointer; font-size: 1.2rem; transition: .2s; box-shadow: var(--shadow);
+  }
+  .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+
+  /* === KARTY === */
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow);
+    margin-bottom: 1.25rem;
+  }
+  .card h2 { font-size: 1.3rem; margin-bottom: .75rem; color: var(--primary); }
+  .card p { color: var(--text-secondary); margin-bottom: .75rem; }
+  .card ul { padding-left: 1.25rem; margin: .5rem 0 1rem; color: var(--text-secondary); }
+  .card li { margin-bottom: .35rem; }
+  .card a { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; word-break: break-word; }
+  .card a:hover { color: var(--primary-hover); }
+
+  /* === PRZYCISKI === */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    padding: .75rem 1.5rem; border-radius: 999px; border: none; cursor: pointer;
+    font-weight: 700; font-size: 1rem; font-family: inherit;
+    background: var(--primary); color: #fff; transition: .2s; text-decoration: none;
+  }
+  .btn:hover { background: var(--primary-hover); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+  .btn-outline {
+    background: transparent; color: var(--primary); border: 2px solid var(--primary);
+  }
+  .btn-outline:hover { background: var(--primary); color: #fff; }
+  .btn-sm { padding: .45rem 1rem; font-size: .9rem; }
+  .btn-row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
+
+  /* === EKRAN GRY === */
+  #game-screen { display: none; }
+  .progress-bar {
+    height: 8px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 1rem;
+  }
+  .progress-fill { height: 100%; background: var(--primary); transition: width .4s ease; border-radius: 999px; }
+  .question-meta { display: flex; justify-content: space-between; font-size: .85rem; color: var(--text-secondary); margin-bottom: .5rem; }
+  .question-text { font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem; line-height: 1.4; }
+  .answers { display: grid; gap: .6rem; }
+  .answer-btn {
+    text-align: left; padding: .9rem 1.1rem; border-radius: 12px;
+    border: 2px solid var(--border); background: var(--surface); color: var(--text);
+    font-family: inherit; font-size: 1rem; cursor: pointer; transition: .2s;
+    line-height: 1.4;
+  }
+  .answer-btn:hover:not(:disabled) { border-color: var(--primary); background: rgba(15,118,110,.06); }
+  .answer-btn:disabled { cursor: default; opacity: .85; }
+  .answer-btn.correct { border-color: var(--correct); background: rgba(22,163,74,.12); }
+  .answer-btn.wrong { border-color: var(--wrong); background: rgba(220,38,38,.10); }
+  .feedback {
+    margin-top: 1rem; padding: 1rem; border-radius: 12px;
+    background: rgba(15,118,110,.08); border-left: 4px solid var(--primary);
+    font-size: .95rem; display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback strong { color: var(--primary); }
+  .feedback .source-link { display: inline-block; margin-top: .4rem; font-size: .9rem; }
+
+  /* === WYNIK === */
+  #result-screen { display: none; text-align: center; }
+  .score-big { font-size: 3.5rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+  .score-label { color: var(--text-secondary); margin-bottom: 1rem; }
+
+  /* === STOPKA / AUTOR === */
+  footer {
+    margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border);
+    font-size: .85rem; color: var(--text-secondary); text-align: center;
+  }
+  footer a { color: var(--primary); }
+
+  /* === RESPONSYWNOŚĆ === */
+  @media (max-width: 600px) {
+    .container { width: min(100% - 1.2rem, 960px); }
+    .card { padding: 1.1rem; }
+    .question-text { font-size: 1.05rem; }
+    .btn { width: 100%; }
+    .header-actions .icon-btn { width: 38px; height: 38px; font-size: 1rem; }
+    .logo { font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- NAGŁÓWEK -->
+  <header>
+    <div class="logo">🌿 Zdrowy <span>Wybór</span></div>
+    <div class="header-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Przełącz tryb ciemny" title="Tryb ciemny">🌙</button>
+      <button class="icon-btn" id="musicToggle" aria-label="Włącz/wyłącz muzykę" title="Muzyka">🔇</button>
+    </div>
+  </header>
+
+  <!-- EKRAN STARTOWY -->
+  <section id="start-screen">
+    <div class="card">
+      <h2>Gra o zdrowym stylu życia</h2>
+      <p>Sprawdź swoją wiedzę o żywieniu, aktywności fizycznej i zdrowych nawykach. Po każdej odpowiedzi otrzymasz wyjaśnienie i link do sprawdzonego źródła. Gra jest bezpłatna, responsywna i działa również w trybie ciemnym.</p>
+      <p><strong>Dla kogo?</strong> Dla każdego, kto chce żyć zdrowiej, lubi ruch, zdrowe jedzenie i rzetelną wiedzę.</p>
+      <div class="btn-row">
+        <button class="btn" id="startGameBtn">▶ Rozpocznij grę</button>
+        <button class="btn btn-outline" id="showSourcesBtn">📚 Źródła i materiały</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Co znajdziesz w grze?</h2>
+      <ul>
+        <li><strong>Quiz</strong> – pytania oparte na wytycznych WHO, Ministerstwa Zdrowia, NFZ i NCEŻ/PZH.</li>
+        <li><strong>Ciekawostki</strong> – krótkie fakty zdrowotne z odnośnikami do oficjalnych materiałów.</li>
+        <li><strong>Baza wiedzy</strong> – linki do darmowych e-booków, jadłospisów, wykładów i forów wsparcia.</li>
+        <li><strong>Muzyka i dźwięki</strong> – delikatne tło ambientowe (generowane w przeglądarce) z możliwością wyłączenia.</li>
+      </ul>
+      <p><strong>Autor:</strong> Damian Kita – <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer">https://linktr.ee/kitadamian</a></p>
+    </div>
+  </section>
+
+  <!-- EKRAN GRY -->
+  <section id="game-screen" aria-live="polite">
+    <div class="card">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      <div class="question-meta">
+        <span id="questionCounter">Pytanie 1 z 10</span>
+        <span id="scoreDisplay">Punkty: 0</span>
+      </div>
+      <div class="question-text" id="questionText"></div>
+      <div class="answers" id="answersContainer"></div>
+      <div class="feedback" id="feedbackBox"></div>
+      <div class="btn-row" id="nextRow" style="display:none;">
+        <button class="btn" id="nextQuestionBtn">Następne pytanie →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- EKRAN WYNIKU -->
+  <section id="result-screen">
+    <div class="card">
+      <h2>Twój wynik</h2>
+      <div class="score-big" id="finalScore">0 / 10</div>
+      <div class="score-label" id="finalPercent"></div>
+      <p id="finalMessage"></p>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn" id="playAgainBtn">🔄 Zagraj ponownie</button>
+        <button class="btn btn-outline" id="resultSourcesBtn">📚 Zobacz źródła</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEKCJA ŹRÓDEŁ (ukryta domyślnie) -->
+  <section id="sources-screen" style="display:none;">
+    <div class="card">
+      <h2>📚 Oficjalne źródła i materiały edukacyjne</h2>
+      <p>Wszystkie treści w grze oparto na poniższych, zweryfikowanych materiałach. Linki prowadzą do stron instytucji publicznych, organizacji międzynarodowych i uznanych forów.</p>
+
+      <h3 style="margin-top:1.2rem; font-size:1.1rem;">Żywienie i jadłospisy</h3>
+      <ul>
+        <li><a href="https://diety.nfz.gov.pl" target="_blank" rel="noopener">Diety NFZ – bezpłatne plany żywieniowe, e-booki, lista zakupów</a> – portal Narodowego Funduszu Zdrowia z gotowymi jadłospisami opartymi na diecie DASH[reference:0].</li>
+        <li><a href="https://ncez.pzh.gov.pl" target="_blank" rel="noopener">Narodowe Centrum Edukacji Żywieniowej (NCEŻ/PZH)</a> – Talerz Zdrowego Żywienia, e-booki, infografiki, przepisy[reference:1].</li>
+        <li><a href="https://www.gov.pl/web/zdrowie" target="_blank" rel="noopener">Ministerstwo Zdrowia</a> – rozporządzenia, programy zdrowotne, publikacje.</li>
+        <li><a href="https://ncez.pzh.gov.pl/wp-content/uploads/2021/12/E-book-Straczkowe-sa-zdrowe.pdf" target="_blank" rel="noopener">E-book „Strączkowe są zdrowe” (PDF)</a> – praktyczny poradnik żywieniowy[reference:2].</li>
+      </ul>
+
+      <h3 style="margin-top:1.2rem; font-size:1.1rem;">Aktywność fizyczna</h3>
+      <ul>
+        <li><a href="https://www.who.int/publications/i/item/9789240015128" target="_blank" rel="noopener">WHO Guidelines on physical activity and sedentary behaviour (2020)</a> – pełne wytyczne Światowej Organizacji Zdrowia[reference:3].</li>
+        <li><a href="https://apps.who.int/iris/bitstream/handle/10665/336656/9789240015128-enq.pdf" target="_blank" rel="noopener">WHO – wytyczne (PDF)</a> – dokument źródłowy.</li>
+      </ul>
+
+      <h3 style="margin-top:1.2rem; font-size:1.1rem;">Ciekawostki i materiały edukacyjne</h3>
+      <ul>
+        <li><a href="https://www.pzh.gov.pl" target="_blank" rel="noopener">Narodowy Instytut Zdrowia Publicznego PZH – PIB</a> – raporty, zalecenia, publikacje naukowe.</li>
+        <li><a href="https://szczepienia.pzh.gov.pl" target="_blank" rel="noopener">Szczepienia.Info (PZH)</a> – e-booki i przewodniki o szczepieniach dorosłych[reference:4].</li>
+        <li><a href="https://academy.who.int" target="_blank" rel="noopener">WHO Academy</a> – bezpłatne kursy online z zakresu zdrowia publicznego[reference:5].</li>
+      </ul>
+
+      <h3 style="margin-top:1.2rem; font-size:1.1rem;">Grupy wsparcia i fora dyskusyjne</h3>
+      <ul>
+        <li><a href="http://zdrowo.info.pl/forum/" target="_blank" rel="noopener">Forum Zdrowy Styl Życia – zdrowo.info.pl</a> – dyskusje o profilaktyce, zdrowej żywności, odchudzaniu[reference:6].</li>
+        <li><a href="https://forum.jestemfit.pl" target="_blank" rel="noopener">Forum JestemFit.pl</a> – grupy wsparcia, diety, pytania do dietetyka[reference:7].</li>
+        <li><a href="https://w-harmonii.com" target="_blank" rel="noopener">W Harmonii</a> – sieć społecznościowa wspierająca rozwój fizyczny i mentalny, z forami i grupami[reference:8].</li>
+      </ul>
+
+      <div class="btn-row">
+        <button class="btn btn-outline" id="backFromSourcesBtn">← Wróć</button>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Autor gry: <strong>Damian Kita</strong> – <a href="https://linktr.ee/kitadamian" target="_blank" rel="noopener noreferrer">https://linktr.ee/kitadamian</a></p>
+    <p>Treści edukacyjne oparte na oficjalnych źródłach. Gra nie zastępuje porady lekarza.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // ==================== DANE PYTAŃ ====================
+  const QUESTIONS = [
+    {
+      q: "Ile minut umiarkowanej aktywności fizycznej tygodniowo zaleca WHO dla osób dorosłych?",
+      answers: ["30–60 minut", "150–300 minut", "450–600 minut", "90 minut"],
+      correct: 1,
+      explanation: "WHO zaleca osobom dorosłym co najmniej 150–300 minut umiarkowanej aktywności aerobowej tygodniowo (lub równowartość intensywnej) oraz ćwiczenia wzmacniające mięśnie co najmniej 2 razy w tygodniu.",
+      source: "https://www.who.int/news/detail/25-11-2020-every-move-counts-towards-better-health-says-who",
+      sourceLabel: "WHO – wytyczne (2020)"
+    },
+    {
+      q: "Co według „Talerza Zdrowego Żywienia” powinno zajmować połowę talerza?",
+      answers: ["Produkty zbożowe", "Warzywa i owoce", "Białko zwierzęce", "Tłuszcze roślinne"],
+      correct: 1,
+      explanation: "W modelu Talerza Zdrowego Żywienia ½ talerza zajmują kolorowe warzywa i owoce (z przewagą warzyw), ¼ – produkty zbożowe pełnoziarniste, a ¼ – produkty białkowe.",
+      source: "https://ncez.pzh.gov.pl/abc-zywienia/zasady-zdrowego-zywienia/talerz-zdrowego-zywienia/",
+      sourceLabel: "NCEŻ/PZH – Talerz Zdrowego Żywienia"
+    },
+    {
+      q: "Na jakiej diecie oparte są plany żywieniowe portalu Diety NFZ?",
+      answers: ["Dieta śródziemnomorska", "Dieta DASH", "Dieta ketogeniczna", "Dieta wegańska"],
+      correct: 1,
+      explanation: "Wszystkie 19 planów żywieniowych na portalu Diety NFZ oparto na diecie DASH – jednej z najlepiej przebadanych diet, wspierającej zdrowie układu krążenia.",
+      source: "https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/diety-nfz-zero-oplat-tysiace-przepisow-milion-uzytkownikow,8864.html",
+      sourceLabel: "NFZ – Diety NFZ"
+    },
+    {
+      q: "Ile dni w tygodniu WHO zaleca ćwiczenia wzmacniające mięśnie?",
+      answers: ["1 dzień", "2 lub więcej dni", "Codziennie", "3 dni"],
+      correct: 1,
+      explanation: "WHO rekomenduje ćwiczenia wzmacniające wszystkie główne grupy mięśniowe co najmniej 2 dni w tygodniu, ponieważ przynoszą dodatkowe korzyści zdrowotne.",
+      source: "https://www.change4health.gov.hk/en/physical_activity/facts/adults.html",
+      sourceLabel: "WHO – Adults 18–64"
+    },
+    {
+      q: "Który z poniższych składników diety warto ograniczyć według zaleceń zdrowotnych?",
+      answers: ["Błonnik pokarmowy", "Sól i cukier dodany", "Warzywa strączkowe", "Woda"],
+      correct: 1,
+      explanation: "Zaleca się ograniczenie spożycia soli, cukru dodanego oraz tłuszczów nasyconych. Zamiast tego warto zwiększyć udział warzyw, owoców, pełnoziarnistych zbóż i błonnika.",
+      source: "https://ncez.pzh.gov.pl/abc-zywienia/zasady-zdrowego-zywienia/talerz-zdrowego-zywienia/",
+      sourceLabel: "NCEŻ/PZH – zasady zdrowego żywienia"
+    },
+    {
+      q: "Jaki napój jest najlepszym codziennym wyborem według zaleceń zdrowego żywienia?",
+      answers: ["Soki owocowe", "Woda", "Napoje słodzone", "Herbata dosładzana"],
+      correct: 1,
+      explanation: "Woda jest najlepszym napojem do regularnego spożycia. Soki i napoje słodzone dostarczają dużo cukru i mogą sprzyjać nadwadze oraz próchnicy.",
+      source: "https://ncez.pzh.gov.pl/abc-zywienia/zasady-zdrowego-zywienia/talerz-zdrowego-zywienia/",
+      sourceLabel: "NCEŻ/PZH"
+    },
+    {
+      q: "Czy według WHO aktywność fizyczna o lekkiej intensywności może przynosić korzyści zdrowotne?",
+      answers: ["Nie, tylko intensywna", "Tak, każdy ruch się liczy", "Tylko u osób starszych", "Tylko w połączeniu z dietą"],
+      correct: 1,
+      explanation: "WHO podkreśla, że „każdy ruch się liczy” – nawet lekka aktywność przynosi korzyści, a zastąpienie czasu siedzenia ruchem o dowolnej intensywności jest korzystne dla zdrowia.",
+      source: "https://iris.who.int/handle/10665/336656",
+      sourceLabel: "WHO Guidelines 2020"
+    },
+    {
+      q: "Co WHO szczególnie zaleca osobom w wieku 65+ w celu zapobiegania upadkom?",
+      answers: ["Tylko ćwiczenia aerobowe", "Ćwiczenia równowagi i koordynacji", "Unikanie ruchu", "Wyłącznie stretching"],
+      correct: 1,
+      explanation: "Osobom starszym (65+) WHO zaleca dodanie ćwiczeń równowagi i koordynacji oraz wzmacniających mięśnie, aby zapobiegać upadkom i poprawiać zdrowie.",
+      source: "https://www.who.int/news/detail/25-11-2020-every-move-counts-towards-better-health-says-who",
+      sourceLabel: "WHO – wytyczne 2020"
+    },
+    {
+      q: "Który produkt jest dobrym źródłem błonnika pokarmowego?",
+      answers: ["Białe pieczywo", "Warzywa i pełnoziarniste zboża", "Słodycze", "Soki owocowe"],
+      correct: 1,
+      explanation: "Błonnik występuje w warzywach, owocach, pełnoziarnistych zbożach, nasionach roślin strączkowych i orzechach. Pomaga m.in. obniżać cholesterol i regulować pracę jelit.",
+      source: "https://newsnetwork.mayoclinic.org/discussion/mayo-clinic-qa-why-is-fiber-good-for-your-overall-health/",
+      sourceLabel: "Mayo Clinic – błonnik"
+    },
+    {
+      q: "Dieta DASH pierwotnie została opracowana w celu:",
+      answers: ["Leczenia cukrzycy", "Zapobiegania i leczenia nadciśnienia tętniczego", "Redukcji masy ciała", "Poprawy odporności"],
+      correct: 1,
+      explanation: "DASH (Dietary Approaches to Stop Hypertension) to dieta opracowana z myślą o zapobieganiu i leczeniu nadciśnienia tętniczego. Jest jedną z najlepiej przebadanych diet na świecie.",
+      source: "https://www.nfz.gov.pl/aktualnosci/aktualnosci-centrali/diety-nfz-zero-oplat-tysiace-przepisow-milion-uzytkownikow,8864.html",
+      sourceLabel: "NFZ – Diety NFZ"
+    }
+  ];
+
+  // ==================== STAN ====================
+  let currentQuestions = [];
+  let currentIndex = 0;
+  let score = 0;
+  let answered = false;
+
+  // ==================== ELEMENTY DOM ====================
+  const startScreen = document.getElementById('start-screen');
+  const gameScreen = document.getElementById('game-screen');
+  const resultScreen = document.getElementById('result-screen');
+  const sourcesScreen = document.getElementById('sources-screen');
+
+  const startGameBtn = document.getElementById('startGameBtn');
+  const showSourcesBtn = document.getElementById('showSourcesBtn');
+  const backFromSourcesBtn = document.getElementById('backFromSourcesBtn');
+  const resultSourcesBtn = document.getElementById('resultSourcesBtn');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+
+  const questionCounter = document.getElementById('questionCounter');
+  const scoreDisplay = document.getElementById('scoreDisplay');
+  const progressFill = document.getElementById('progressFill');
+  const questionText = document.getElementById('questionText');
+  const answersContainer = document.getElementById('answersContainer');
+  const feedbackBox = document.getElementById('feedbackBox');
+  const nextRow = document.getElementById('nextRow');
+  const nextQuestionBtn = document.getElementById('nextQuestionBtn');
+
+  const finalScore = document.getElementById('finalScore');
+  const finalPercent = document.getElementById('finalPercent');
+  const finalMessage = document.getElementById('finalMessage');
+
+  const themeToggle = document.getElementById('themeToggle');
+  const musicToggle = document.getElementById('musicToggle');
+
+  // ==================== AUDIO (Web Audio API) ====================
+  let audioCtx = null;
+  let musicGain = null;
+  let musicPlaying = false;
+  let musicTimer = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    audioCtx = new Ctx();
+    musicGain = audioCtx.createGain();
+    musicGain.gain.value = 0.08;
+    musicGain.connect(audioCtx.destination);
+  }
+
+  // Prosty ambientowy generator (akordy + melodia)
+  function startMusic() {
+    initAudio();
+    if (!audioCtx || musicPlaying) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    musicPlaying = true;
+    musicToggle.textContent = '🔊';
+    musicToggle.title = 'Wyłącz muzykę';
+
+    const notes = [
+      261.63, 329.63, 392.00, 523.25, // C E G C
+      293.66, 349.23, 440.00, 587.33, // D F A D
+      246.94, 311.13, 369.99, 493.88, // B D# F# B
+      220.00, 277.18, 329.63, 440.00  // A C# E A
+    ];
+    let step = 0;
+
+    function playNote(freq, time, duration) {
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, time);
+      g.gain.exponentialRampToValueAtTime(0.12, time + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+      osc.connect(g);
+      g.connect(musicGain);
+      osc.start(time);
+      osc.stop(time + duration + 0.05);
+    }
+
+    function tick() {
+      if (!musicPlaying) return;
+      const now = audioCtx.currentTime;
+      const base = notes[(step * 4) % notes.length];
+      const third = notes[(step * 4 + 1) % notes.length];
+      const fifth = notes[(step * 4 + 2) % notes.length];
+      const melody = notes[(step * 4 + 3) % notes.length];
+
+      playNote(base, now, 3.5);
+      playNote(third, now + 0.3, 3.2);
+      playNote(fifth, now + 0.6, 3.0);
+      playNote(melody, now + 1.2, 2.5);
+
+      step++;
+      musicTimer = setTimeout(tick, 4000);
+    }
+    tick();
+  }
+
+  function stopMusic() {
+    musicPlaying = false;
+    musicToggle.textContent = '🔇';
+    musicToggle.title = 'Włącz muzykę';
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+    if (musicGain) {
+      const now = audioCtx.currentTime;
+      musicGain.gain.setValueAtTime(musicGain.gain.value, now);
+      musicGain.gain.linearRampToValueAtTime(0.0001, now + 0.3);
+      setTimeout(() => { if (musicGain) musicGain.gain.value = 0.08; }, 400);
+    }
+  }
+
+  function playEffect(type) {
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+
+    if (type === 'correct') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      g.gain.setValueAtTime(0.15, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    } else if (type === 'wrong') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(200, now);
+      osc.frequency.setValueAtTime(150, now + 0.12);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    } else if (type === 'click') {
+      osc.type = 'sine';
+      osc.frequency.value = 800;
+      g.gain.setValueAtTime(0.05, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+  }
+
+  // ==================== MUZYKA / MOTYW ====================
+  musicToggle.addEventListener('click', () => {
+    if (musicPlaying) stopMusic(); else startMusic();
+  });
+
+  // ==================== TRYB CIEMNY ====================
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+    localStorage.setItem('zdrowy-theme', theme);
+  }
+  const savedTheme = localStorage.getItem('zdrowy-theme');
+  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+  themeToggle.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+    playEffect('click');
+  });
+
+  // ==================== NAWIGACJA ====================
+  function showScreen(screen) {
+    startScreen.style.display = 'none';
+    gameScreen.style.display = 'none';
+    resultScreen.style.display = 'none';
+    sourcesScreen.style.display = 'none';
+    screen.style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  startGameBtn.addEventListener('click', () => {
+    playEffect('click');
+    startGame();
+  });
+
+  showSourcesBtn.addEventListener('click', () => {
+    playEffect('click');
+    showScreen(sourcesScreen);
+  });
+
+  backFromSourcesBtn.addEventListener('click', () => {
+    playEffect('click');
+    showScreen(startScreen);
+  });
+
+  resultSourcesBtn.addEventListener('click', () => {
+    playEffect('click');
+    showScreen(sourcesScreen);
+  });
+
+  playAgainBtn.addEventListener('click', () => {
+    playEffect('click');
+    startGame();
+  });
+
+  // ==================== LOGIKA GRY ====================
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function startGame() {
+    currentQuestions = shuffleArray([...QUESTIONS]).slice(0, 10);
+    currentIndex = 0;
+    score = 0;
+    answered = false;
+    showScreen(gameScreen);
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    answered = false;
+    const q = currentQuestions[currentIndex];
+    questionCounter.textContent = `Pytanie ${currentIndex + 1} z ${currentQuestions.length}`;
+    scoreDisplay.textContent = `Punkty: ${score}`;
+    progressFill.style.width = `${(currentIndex / currentQuestions.length) * 100}%`;
+    questionText.textContent = q.q;
+    feedbackBox.className = 'feedback';
+    feedbackBox.innerHTML = '';
+    nextRow.style.display = 'none';
+
+    answersContainer.innerHTML = '';
+    q.answers.forEach((ans, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'answer-btn';
+      btn.textContent = ans;
+      btn.dataset.idx = idx;
+      btn.addEventListener('click', () => handleAnswer(idx));
+      answersContainer.appendChild(btn);
+    });
+  }
+
+  function handleAnswer(selectedIdx) {
+    if (answered) return;
+    answered = true;
+
+    const q = currentQuestions[currentIndex];
+    const buttons = answersContainer.querySelectorAll('.answer-btn');
+    buttons.forEach((btn, idx) => {
+      btn.disabled = true;
+      if (idx === q.correct) btn.classList.add('correct');
+      if (idx === selectedIdx && idx !== q.correct) btn.classList.add('wrong');
+    });
+
+    if (selectedIdx === q.correct) {
+      score++;
+      playEffect('correct');
+    } else {
+      playEffect('wrong');
+    }
+    scoreDisplay.textContent = `Punkty: ${score}`;
+
+    // Informacja zwrotna
+    const isCorrect = selectedIdx === q.correct;
+    feedbackBox.innerHTML = `
+      <strong>${isCorrect ? '✅ Dobrze!' : '❌ Niestety, poprawna odpowiedź to: ' + q.answers[q.correct]}</strong>
+      <p style="margin-top:.4rem;">${q.explanation}</p>
+      <a class="source-link" href="${q.source}" target="_blank" rel="noopener noreferrer">📖 Źródło: ${q.sourceLabel}</a>
+    `;
+    feedbackBox.classList.add('show');
+    nextRow.style.display = 'flex';
+    progressFill.style.width = `${((currentIndex + 1) / currentQuestions.length) * 100}%`;
+
+    // Automatyczne przewinięcie do informacji zwrotnej
+    setTimeout(() => feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 100);
+  }
+
+  nextQuestionBtn.addEventListener('click', () => {
+    playEffect('click');
+    currentIndex++;
+    if (currentIndex >= currentQuestions.length) {
+      showResult();
+    } else {
+      renderQuestion();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  });
+
+  function showResult() {
+    showScreen(resultScreen);
+    const total = currentQuestions.length;
+    const percent = Math.round((score / total) * 100);
+    finalScore.textContent = `${score} / ${total}`;
+    finalPercent.textContent = `${percent}% poprawnych odpowiedzi`;
+
+    let msg = '';
+    if (percent === 100) msg = '🏆 Perfekcyjnie! Jesteś ekspertem od zdrowego stylu życia.';
+    else if (percent >= 80) msg = '🌟 Świetny wynik! Twoja wiedza o zdrowiu jest naprawdę solidna.';
+    else if (percent >= 60) msg = '👍 Dobrze Ci idzie. Warto zajrzeć do źródeł, aby ugruntować wiedzę.';
+    else if (percent >= 40) msg = '📚 Nieźle, ale jest pole do rozwoju. Zajrzyj do sekcji „Źródła i materiały”.';
+    else msg = '🌱 Każdy od czegoś zaczyna. Sprawdź materiały edukacyjne i zagraj ponownie!';
+    finalMessage.textContent = msg;
+  }
+
+})();
+</script>
+</body>
+</html>
